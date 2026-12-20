@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>アイヌ語ミニ学習 v0.1</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>アイヌ語ミニ学習</h1>
+      <p class="subtitle">v0.1 — まずは基礎からコツコツ</p>
+      <nav class="tabs" aria-label="モード切替">
+        <button id="tab-cards" class="tab active" type="button">単語カード</button>
+        <button id="tab-quiz" class="tab" type="button">4択クイズ</button>
+      </nav>
+    </header>
+
+    <section id="view-cards" class="panel">
+      <div class="card" id="flashcard" role="button" tabindex="0" aria-label="カードをめくる">
+        <div class="badge" id="card-category">あいさつ</div>
+        <div class="word" id="card-ainu">イランカラㇷ゚テ</div>
+        <div class="reading" id="card-kana">irankarapte</div>
+        <div class="meaning hidden" id="card-meaning">こんにちは（あなたの心にそっと入ります）</div>
+        <p class="hint">タップして意味を表示</p>
+      </div>
+      <div class="controls">
+        <button id="prev-card" class="btn secondary" type="button">前へ</button>
+        <span id="card-counter">1 / 6</span>
+        <button id="next-card" class="btn" type="button">次へ</button>
+      </div>
+    </section>
+
+    <section id="view-quiz" class="panel hidden">
+      <div class="quiz-top">
+        <span id="quiz-progress">第1問</span>
+        <span id="quiz-score">スコア: 0</span>
+      </div>
+      <div class="quiz-question">
+        <p class="label">このアイヌ語の意味は？</p>
+        <div class="word" id="quiz-word">イランカラㇷ゚テ</div>
+      </div>
+      <div id="quiz-choices" class="choices"></div>
+      <p id="quiz-feedback" class="feedback" aria-live="polite"></p>
+      <button id="next-quiz" class="btn hidden" type="button">次の問題</button>
+    </section>
+
+    <footer class="footer">
+      <small>※v0.1は基礎サンプルです。方言や表記はアップデートで整理・拡充予定。</small>
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
