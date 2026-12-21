@@ -65,8 +65,8 @@ const quizChoices = document.getElementById("quiz-choices");
 const quizFeedback = document.getElementById("quiz-feedback");
 const nextQuiz = document.getElementById("next-quiz");
 
-// ===== ロード画面（durationMsミリ秒かけて100%→必ず消える） =====
-function showLoader(title, onComplete, durationMs = 2000) {
+// ===== ロード画面 =====
+function showLoader(title, onComplete, durationMs = 1400) {
   if (isLoading) return;
   isLoading = true;
 
@@ -80,7 +80,7 @@ function showLoader(title, onComplete, durationMs = 2000) {
   loader.classList.remove("is-hidden");
 
   const startTime = performance.now();
-  let didRunCallback = false;
+  let callbackDone = false;
 
   loaderTimer = setInterval(() => {
     const elapsed = performance.now() - startTime;
@@ -92,15 +92,15 @@ function showLoader(title, onComplete, durationMs = 2000) {
       clearInterval(loaderTimer);
       loaderTimer = null;
 
-      if (!didRunCallback && onComplete) {
-        didRunCallback = true;
+      if (!callbackDone && onComplete) {
+        callbackDone = true;
         onComplete();
       }
 
       hideTimer = setTimeout(() => {
         loader.classList.add("is-hidden");
         isLoading = false;
-      }, 350);
+      }, 220);
     }
   }, 40);
 }
@@ -122,14 +122,14 @@ function startStage(stageKey) {
     viewStudy.classList.remove("hidden");
     switchTab("cards");
     renderCard();
-  }, 2000);
+  }, 1400);
 }
 
 function goHome() {
   showLoader("ホームにもどっています…", () => {
     viewStudy.classList.add("hidden");
     viewHome.classList.remove("hidden");
-  }, 1400);
+  }, 1000);
 }
 
 function switchTab(mode) {
@@ -175,9 +175,14 @@ nextCard.addEventListener("click", () => {
   renderCard();
 });
 
-// ===== 4択クイズ（ステージの単語数で終了・結果表示） =====
+// ===== 4択クイズ =====
 function shuffle(arr) {
-  return [...arr].sort(() => Math.random() - 0.5);
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }
 
 function resetQuiz() {
@@ -249,8 +254,7 @@ function renderQuiz() {
         });
       }
 
-      nextQuiz.textContent =
-        quizIndex + 1 >= total ? "結果を見る" : "次の問題";
+      nextQuiz.textContent = quizIndex + 1 >= total ? "結果を見る" : "次の問題";
       nextQuiz.classList.remove("hidden");
     });
     quizChoices.appendChild(btn);
@@ -273,5 +277,5 @@ tabQuiz.addEventListener("click", () => switchTab("quiz"));
 
 // ===== 初回ロード =====
 document.addEventListener("DOMContentLoaded", () => {
-  showLoader("アイヌ語ミニ学習", null, 1800);
+  showLoader("アイヌ語ミニ学習", null, 1200);
 });
