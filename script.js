@@ -22,6 +22,80 @@ const TIPS = [
   "カムイ ＝ 神・自然の霊的な存在"
 ];
 
+// ===== サウンド（Web Audio API・外部ファイル不要） =====
+let audioCtx = null;
+let bgmTimer = null;
+let bgmStep = 0;
+let isBgmOn = false;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    audioCtx = new AudioContextClass();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playTone(freq, duration, type = "sine", volume = 0.08, delay = 0) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
+function playCorrectSound() {
+  playTone(523.25, 0.14, "triangle", 0.12, 0);
+  playTone(659.25, 0.16, "triangle", 0.12, 0.09);
+  playTone(783.99, 0.28, "triangle", 0.14, 0.18);
+}
+
+function playWrongSound() {
+  playTone(233.08, 0.18, "sawtooth", 0.08, 0);
+  playTone(174.61, 0.3, "sawtooth", 0.08, 0.14);
+}
+
+function startBgm() {
+  const ctx = ensureAudio();
+  if (!ctx || bgmTimer) return;
+
+  // 優しいペンタトニック系ループ
+  const notes = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 392.0];
+  bgmStep = 0;
+
+  bgmTimer = setInterval(() => {
+    if (!isBgmOn) return;
+    const freq = notes[bgmStep % notes.length];
+    playTone(freq, 0.45, "sine", 0.032, 0);
+    bgmStep++;
+  }, 520);
+}
+
+function stopBgm() {
+  if (bgmTimer) {
+    clearInterval(bgmTimer);
+    bgmTimer = null;
+  }
+}
+
 // ===== 状態 =====
 let currentWords = [...ALL_WORDS];
 let quizQuestions = [];
@@ -33,6 +107,7 @@ let loaderTimer = null;
 let hideTimer = null;
 
 // ===== 要素 =====
+const btnBgm = document.getElementById("btn-bgm");
 const loader = document.getElementById("loader");
 const loaderTitle = document.getElementById("loader-title");
 const loaderTip = document.getElementById("loader-tip");
@@ -60,10 +135,21 @@ const nextCard = document.getElementById("next-card");
 
 const quizProgress = document.getElementById("quiz-progress");
 const quizScoreEl = document.getElementById("quiz-score");
+const quizQuestionBox = document.getElementById("quiz-question-box");
 const quizWord = document.getElementById("quiz-word");
 const quizChoices = document.getElementById("quiz-choices");
 const quizFeedback = document.getElementById("quiz-feedback");
 const nextQuiz = document.getElementById("next-quiz");
+
+// ===== シャッフル（Fisher-Yates） =====
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 // ===== ロード画面 =====
 function showLoader(title, onComplete, durationMs = 1400) {
@@ -109,12 +195,13 @@ function showLoader(title, onComplete, durationMs = 1400) {
 function startStage(stageKey) {
   const title = STAGE_NAMES[stageKey] || "ステージ読み込み中…";
   showLoader(title, () => {
-    currentWords =
+    const baseWords =
       stageKey === "all"
         ? [...ALL_WORDS]
         : ALL_WORDS.filter((w) => w.stage === stageKey);
 
-    stageLabel.textContent = title;
+    // 単語カードは元の並び、クイズは別でシャッフル
+    currentWords = baseWords;
     cardIndex = 0;
     resetQuiz();
 
@@ -176,25 +263,27 @@ nextCard.addEventListener("click", () => {
 });
 
 // ===== 4択クイズ =====
-function shuffle(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 function resetQuiz() {
-  quizQuestions = shuffle(currentWords);
+  // 単語カード順と被りにくいようにシャッフル
+  let shuffled = shuffle(currentWords);
+  if (currentWords.length > 1 && shuffled.every((w, i) => w === currentWords[i])) {
+    shuffled = [...shuffled.slice(1), shuffled[0]];
+  }
+  quizQuestions = shuffled;
   quizIndex = 0;
   quizScore = 0;
+}
+
+function clearQuizAnimations() {
+  quizQuestionBox.classList.remove("anim-correct", "anim-wrong");
+  quizFeedback.classList.remove("is-correct", "is-wrong");
 }
 
 function renderQuizResult() {
   const total = quizQuestions.length;
   const message = quizScore === total ? "パーフェクト！" : "おつかれさま！";
 
+  clearQuizAnimations();
   quizProgress.textContent = "結果発表";
   quizScoreEl.textContent = `スコア: ${quizScore} / ${total}`;
   quizWord.innerHTML = `
@@ -232,6 +321,8 @@ function renderQuiz() {
 
   const target = quizQuestions[quizIndex];
   const total = quizQuestions.length;
+
+  clearQuizAnimations();
   quizProgress.textContent = `第${quizIndex + 1}問 / 全${total}問`;
   quizScoreEl.textContent = `スコア: ${quizScore}`;
   quizWord.textContent = target.ainu;
@@ -252,18 +343,25 @@ function renderQuiz() {
     btn.addEventListener("click", () => {
       const allBtns = quizChoices.querySelectorAll(".choice-btn");
       allBtns.forEach((b) => (b.disabled = true));
+      clearQuizAnimations();
 
       if (opt === target.meaning) {
         btn.classList.add("correct");
+        quizQuestionBox.classList.add("anim-correct");
+        quizFeedback.classList.add("is-correct");
         quizScore++;
         quizScoreEl.textContent = `スコア: ${quizScore}`;
         quizFeedback.textContent = "せいかい！";
+        playCorrectSound();
       } else {
         btn.classList.add("wrong");
+        quizQuestionBox.classList.add("anim-wrong");
+        quizFeedback.classList.add("is-wrong");
         quizFeedback.textContent = `ざんねん！正解は「${target.meaning}」`;
         allBtns.forEach((b) => {
           if (b.textContent === target.meaning) b.classList.add("correct");
         });
+        playWrongSound();
       }
 
       nextQuiz.textContent = quizIndex + 1 >= total ? "結果を見る" : "次の問題";
@@ -276,6 +374,20 @@ function renderQuiz() {
 nextQuiz.addEventListener("click", () => {
   quizIndex++;
   renderQuiz();
+});
+
+// ===== BGMトグル =====
+btnBgm.addEventListener("click", () => {
+  isBgmOn = !isBgmOn;
+  btnBgm.setAttribute("aria-pressed", String(isBgmOn));
+  btnBgm.classList.toggle("is-on", isBgmOn);
+  btnBgm.textContent = isBgmOn ? "♪ BGM: ON" : "♪ BGM: OFF";
+
+  if (isBgmOn) {
+    startBgm();
+  } else {
+    stopBgm();
+  }
 });
 
 // ===== イベント登録 =====
