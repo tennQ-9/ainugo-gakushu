@@ -29,16 +29,41 @@ body {
   margin-bottom: 22px;
 }
 
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .header h1 {
-  margin: 0 0 6px;
-  font-size: 1.7rem;
+  margin: 0;
+  font-size: 1.65rem;
   letter-spacing: 0.06em;
   color: #ffffff;
   text-shadow: 0 2px 12px rgba(41, 182, 246, 0.35);
 }
 
+.btn-bgm {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(135, 206, 250, 0.4);
+  background: rgba(10, 28, 52, 0.72);
+  color: #cde8ff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-bgm.is-on {
+  background: linear-gradient(90deg, #0288d1, #29b6f6);
+  color: #ffffff;
+  border-color: transparent;
+}
+
 .subtitle {
-  margin: 0;
+  margin: 6px 0 0;
   font-size: 0.92rem;
   color: #b7dcff;
 }
@@ -242,6 +267,8 @@ body {
 .quiz-question {
   text-align: center;
   margin-bottom: 18px;
+  border-radius: 14px;
+  padding: 8px;
 }
 
 .label {
@@ -269,20 +296,112 @@ body {
 }
 
 .choice-btn.correct {
-  background: rgba(46, 125, 50, 0.85);
+  background: rgba(46, 125, 50, 0.88);
   border-color: #66bb6a;
+  animation: popCorrect 0.42s ease;
 }
 
 .choice-btn.wrong {
-  background: rgba(198, 40, 40, 0.85);
+  background: rgba(198, 40, 40, 0.88);
   border-color: #ef5350;
+  animation: shakeWrong 0.4s ease;
+}
+
+.quiz-question.anim-correct {
+  animation: glowCorrect 0.55s ease;
+}
+
+.quiz-question.anim-wrong {
+  animation: glowWrong 0.45s ease;
 }
 
 .feedback {
   min-height: 1.4em;
   margin: 0 0 12px;
   text-align: center;
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.feedback.is-correct {
+  color: #81c784;
+  animation: popCorrect 0.4s ease;
+}
+
+.feedback.is-wrong {
+  color: #ff8a80;
+  animation: shakeWrong 0.38s ease;
+}
+
+@keyframes popCorrect {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes shakeWrong {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+
+@keyframes glowCorrect {
+  0% { box-shadow: 0 0 0 rgba(102, 187, 106, 0); background: transparent; }
+  45% { box-shadow: 0 0 26px rgba(102, 187, 106, 0.65); background: rgba(46, 125, 50, 0.28); }
+  100% { box-shadow: 0 0 0 rgba(102, 187, 106, 0); background: transparent; }
+}
+
+@keyframes glowWrong {
+  0% { box-shadow: 0 0 0 rgba(239, 83, 80, 0); background: transparent; }
+  45% { box-shadow: 0 0 22px rgba(239, 83, 80, 0.55); background: rgba(198, 40, 40, 0.25); }
+  100% { box-shadow: 0 0 0 rgba(239, 83, 80, 0); background: transparent; }
+}
+
+/* ===== クイズ結果画面 ===== */
+.result-box {
+  text-align: center;
+  padding: 12px 8px 4px;
+}
+
+.result-label {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffd54f;
+}
+
+.result-score {
+  margin: 0 0 8px;
+  font-size: clamp(2.6rem, 9vw, 3.8rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: #ffffff;
+  text-shadow: 0 4px 20px rgba(79, 195, 247, 0.45);
+}
+
+.result-sub {
+  margin: 0 0 20px;
+  font-size: 0.95rem;
+  color: #cde8ff;
+}
+
+.result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.result-retry-btn {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(90deg, #0288d1, #29b6f6);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .footer {
@@ -397,49 +516,4 @@ body {
 @keyframes pulse {
   0%, 100% { transform: translate(-50%, -50%) rotate(45deg) scale(0.85); opacity: 0.7; }
   50% { transform: translate(-50%, -50%) rotate(45deg) scale(1.15); opacity: 1; }
-}
-/* ===== クイズ結果画面 ===== */
-.result-box {
-  text-align: center;
-  padding: 12px 8px 4px;
-}
-
-.result-label {
-  margin: 0 0 6px;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #ffd54f;
-}
-
-.result-score {
-  margin: 0 0 8px;
-  font-size: clamp(2.6rem, 9vw, 3.8rem);
-  font-weight: 800;
-  line-height: 1.1;
-  color: #ffffff;
-  text-shadow: 0 4px 20px rgba(79, 195, 247, 0.45);
-}
-
-.result-sub {
-  margin: 0 0 20px;
-  font-size: 0.95rem;
-  color: #cde8ff;
-}
-
-.result-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.result-retry-btn {
-  width: 100%;
-  padding: 14px 18px;
-  border-radius: 12px;
-  border: none;
-  background: linear-gradient(90deg, #0288d1, #29b6f6);
-  color: #ffffff;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
 }
