@@ -3,70 +3,107 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>アイヌ語ミニ学習 v0.1</title>
+  <title>アイヌ語ミニ学習</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <!-- ロード画面 -->
-<div id="loader" class="loader-overlay">
-  <div class="loader-content">
-    <div class="ainu-spinner">
-      <div class="ring ring-outer"></div>
-      <div class="ring ring-inner"></div>
-      <div class="core-diamond"></div>
-    </div>
-    <h2 class="loader-title">アイヌ語ミニ学習</h2>
-    <p id="loader-tip" class="loader-tip">イランカラㇷ゚テ（こんにちは）</p>
-    <div class="progress-track">
-      <div id="loader-bar" class="progress-bar"></div>
+  <div id="loader" class="loader-overlay is-hidden">
+    <div class="loader-content">
+      <div class="ainu-spinner">
+        <div class="ring ring-outer"></div>
+        <div class="ring ring-inner"></div>
+        <div class="core-diamond"></div>
+      </div>
+      <h2 id="loader-title" class="loader-title">アイヌ語ミニ学習</h2>
+      <p id="loader-tip" class="loader-tip">イランカラㇷ゚テ（こんにちは）</p>
+      <div class="progress-track">
+        <div id="loader-bar" class="progress-bar"></div>
+      </div>
     </div>
   </div>
-</div>
 
   <main class="app">
     <header class="header">
       <h1>アイヌ語ミニ学習</h1>
-      <p class="subtitle">v0.1 — まずは基礎からコツコツ</p>
-      <nav class="tabs" aria-label="モード切替">
+      <p class="subtitle">ステージを選んで楽しく学ぼう</p>
+    </header>
+
+    <!-- ホーム画面（ステージ選択） -->
+    <section id="view-home" class="panel">
+      <p class="home-lead">ステージを選択</p>
+      <div class="stage-grid">
+        <button class="stage-card" data-stage="greeting" type="button">
+          <span class="stage-badge">STAGE 1</span>
+          <strong class="stage-name">あいさつ</strong>
+          <span class="stage-desc">まずは基本の挨拶から</span>
+        </button>
+
+        <button class="stage-card" data-stage="nature" type="button">
+          <span class="stage-badge">STAGE 2</span>
+          <strong class="stage-name">自然・生き物</strong>
+          <span class="stage-desc">カムイや大地のことば</span>
+        </button>
+
+        <button class="stage-card" data-stage="all" type="button">
+          <span class="stage-badge">STAGE 3</span>
+          <strong class="stage-name">ぜんぶミックス</strong>
+          <span class="stage-desc">全単語にチャレンジ</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 学習画面（ホーム以外） -->
+    <section id="view-study" class="hidden">
+      <div class="study-bar">
+        <button id="btn-home" class="btn-ghost" type="button">← ホームへ</button>
+        <span id="stage-label" class="stage-label">STAGE 1</span>
+      </div>
+
+      <nav class="tabs">
         <button id="tab-cards" class="tab active" type="button">単語カード</button>
         <button id="tab-quiz" class="tab" type="button">4択クイズ</button>
       </nav>
-    </header>
 
-    <section id="view-cards" class="panel">
-      <div class="card" id="flashcard" role="button" tabindex="0" aria-label="カードをめくる">
-        <div class="badge" id="card-category">あいさつ</div>
-        <div class="word" id="card-ainu">イランカラㇷ゚テ</div>
-        <div class="reading" id="card-kana">irankarapte</div>
-        <div class="meaning hidden" id="card-meaning">こんにちは（あなたの心にそっと入ります）</div>
-        <p class="hint">タップして意味を表示</p>
-      </div>
-      <div class="controls">
-        <button id="prev-card" class="btn secondary" type="button">前へ</button>
-        <span id="card-counter">1 / 6</span>
-        <button id="next-card" class="btn" type="button">次へ</button>
-      </div>
-    </section>
+      <!-- 単語カード -->
+      <section id="view-cards" class="panel">
+        <div id="flashcard" class="flashcard" tabindex="0">
+          <span id="card-category" class="category-badge">あいさつ</span>
+          <div id="card-front" class="word">イランカラㇷ゚テ</div>
+          <div id="card-kana" class="kana">irankarapte</div>
+          <div id="card-meaning" class="meaning hidden">こんにちは</div>
+          <p id="card-hint" class="hint">タップして意味を表示</p>
+        </div>
 
-    <section id="view-quiz" class="panel hidden">
-      <div class="quiz-top">
-        <span id="quiz-progress">第1問</span>
-        <span id="quiz-score">スコア: 0</span>
-      </div>
-      <div class="quiz-question">
-        <p class="label">このアイヌ語の意味は？</p>
-        <div class="word" id="quiz-word">イランカラㇷ゚テ</div>
-      </div>
-      <div id="quiz-choices" class="choices"></div>
-      <p id="quiz-feedback" class="feedback" aria-live="polite"></p>
-      <button id="next-quiz" class="btn hidden" type="button">次の問題</button>
+        <div class="card-controls">
+          <button id="prev-card" class="btn" type="button">前へ</button>
+          <span id="card-counter" class="counter">1 / 3</span>
+          <button id="next-card" class="btn primary" type="button">次へ</button>
+        </div>
+      </section>
+
+      <!-- 4択クイズ -->
+      <section id="view-quiz" class="panel hidden">
+        <div class="quiz-top">
+          <span id="quiz-progress">第1問</span>
+          <span id="quiz-score">スコア: 0</span>
+        </div>
+        <div class="quiz-question">
+          <p class="label">このアイヌ語の意味は？</p>
+          <div id="quiz-word" class="word">イランカラㇷ゚テ</div>
+        </div>
+        <div id="quiz-choices" class="choices"></div>
+        <p id="quiz-feedback" class="feedback" aria-live="polite"></p>
+        <button id="next-quiz" class="btn primary hidden" type="button">次の問題</button>
+      </section>
     </section>
 
     <footer class="footer">
-      <small>※v0.1は基礎サンプルです。方言や表記はアップデートで整理・拡充予定。</small>
+      <small>※基礎サンプルです。方言や表記はアップデートで拡充予定。</small>
     </footer>
   </main>
 
   <script src="script.js"></script>
 </body>
 </html>
+></script>
