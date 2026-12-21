@@ -24,10 +24,13 @@ const TIPS = [
 
 // ===== 状態 =====
 let currentWords = [...ALL_WORDS];
+let quizQuestions = [];
 let cardIndex = 0;
 let quizIndex = 0;
 let quizScore = 0;
+let isLoading = false;
 let loaderTimer = null;
+let hideTimer = null;
 
 // ===== 要素 =====
 const loader = document.getElementById("loader");
@@ -62,32 +65,44 @@ const quizChoices = document.getElementById("quiz-choices");
 const quizFeedback = document.getElementById("quiz-feedback");
 const nextQuiz = document.getElementById("next-quiz");
 
-// ===== ロード画面を表示して処理を実行 =====
-function showLoader(title, onComplete) {
+// ===== ロード画面（durationMsミリ秒かけて100%→必ず消える） =====
+function showLoader(title, onComplete, durationMs = 2000) {
+  if (isLoading) return;
+  isLoading = true;
+
   if (loaderTimer) clearInterval(loaderTimer);
+  if (hideTimer) clearTimeout(hideTimer);
 
   loaderTitle.textContent = title;
   loaderTip.textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
+  loaderBar.style.transition = "none";
   loaderBar.style.width = "0%";
   loader.classList.remove("is-hidden");
 
-  let progress = 0;
+  const startTime = performance.now();
+  let didRunCallback = false;
+
   loaderTimer = setInterval(() => {
-    progress += Math.floor(Math.random() * 20) + 18;
-    if (progress >= 100) {
-      progress = 100;
-      loaderBar.style.width = "100%";
+    const elapsed = performance.now() - startTime;
+    const ratio = Math.min(elapsed / durationMs, 1);
+    const eased = 1 - Math.pow(1 - ratio, 2);
+    loaderBar.style.width = `${Math.round(eased * 100)}%`;
+
+    if (ratio >= 1) {
       clearInterval(loaderTimer);
       loaderTimer = null;
 
-      if (onComplete) onComplete();
-      setTimeout(() => {
+      if (!didRunCallback && onComplete) {
+        didRunCallback = true;
+        onComplete();
+      }
+
+      hideTimer = setTimeout(() => {
         loader.classList.add("is-hidden");
-      }, 220);
-    } else {
-      loaderBar.style.width = progress + "%";
+        isLoading = false;
+      }, 350);
     }
-  }, 120);
+  }, 40);
 }
 
 // ===== ステージ遷移 =====
@@ -101,22 +116,20 @@ function startStage(stageKey) {
 
     stageLabel.textContent = title;
     cardIndex = 0;
-    quizIndex = 0;
-    quizScore = 0;
+    resetQuiz();
 
     viewHome.classList.add("hidden");
     viewStudy.classList.remove("hidden");
     switchTab("cards");
     renderCard();
-    renderQuiz();
-  });
+  }, 2000);
 }
 
 function goHome() {
   showLoader("ホームにもどっています…", () => {
     viewStudy.classList.add("hidden");
     viewHome.classList.remove("hidden");
-  });
+  }, 1400);
 }
 
 function switchTab(mode) {
@@ -130,8 +143,7 @@ function switchTab(mode) {
     tabCards.classList.remove("active");
     viewQuiz.classList.remove("hidden");
     viewCards.classList.add("hidden");
-    quizIndex = 0;
-    quizScore = 0;
+    resetQuiz();
     renderQuiz();
   }
 }
@@ -163,14 +175,47 @@ nextCard.addEventListener("click", () => {
   renderCard();
 });
 
-// ===== 4択クイズ =====
+// ===== 4択クイズ（ステージの単語数で終了・結果表示） =====
 function shuffle(arr) {
   return [...arr].sort(() => Math.random() - 0.5);
 }
 
+function resetQuiz() {
+  quizQuestions = shuffle(currentWords);
+  quizIndex = 0;
+  quizScore = 0;
+}
+
+function renderQuizResult() {
+  const total = quizQuestions.length;
+  quizProgress.textContent = "結果発表";
+  quizScoreEl.textContent = `スコア: ${quizScore} / ${total}`;
+  quizWord.textContent = quizScore === total ? "パーフェクト！" : "おつかれさま！";
+  quizFeedback.textContent = `${total}問中 ${quizScore}問 せいかい`;
+  quizChoices.innerHTML = "";
+
+  const retryBtn = document.createElement("button");
+  retryBtn.className = "choice-btn";
+  retryBtn.type = "button";
+  retryBtn.textContent = "もう一度チャレンジする";
+  retryBtn.addEventListener("click", () => {
+    resetQuiz();
+    renderQuiz();
+  });
+  quizChoices.appendChild(retryBtn);
+
+  nextQuiz.classList.add("hidden");
+}
+
 function renderQuiz() {
-  const target = currentWords[quizIndex % currentWords.length];
-  quizProgress.textContent = `第${quizIndex + 1}問`;
+  if (quizIndex >= quizQuestions.length) {
+    renderQuizResult();
+    return;
+  }
+
+  const target = quizQuestions[quizIndex];
+  const total = quizQuestions.length;
+  quizProgress.textContent = `第${quizIndex + 1}問 / 全${total}問`;
   quizScoreEl.textContent = `スコア: ${quizScore}`;
   quizWord.textContent = target.ainu;
   quizFeedback.textContent = "";
@@ -203,6 +248,9 @@ function renderQuiz() {
           if (b.textContent === target.meaning) b.classList.add("correct");
         });
       }
+
+      nextQuiz.textContent =
+        quizIndex + 1 >= total ? "結果を見る" : "次の問題";
       nextQuiz.classList.remove("hidden");
     });
     quizChoices.appendChild(btn);
@@ -225,5 +273,5 @@ tabQuiz.addEventListener("click", () => switchTab("quiz"));
 
 // ===== 初回ロード =====
 document.addEventListener("DOMContentLoaded", () => {
-  showLoader("アイヌ語ミニ学習");
+  showLoader("アイヌ語ミニ学習", null, 1800);
 });
