@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>アイヌ語ミニ学習</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <!-- ロード画面 -->
@@ -25,7 +25,10 @@
 
   <main class="app">
     <header class="header">
-      <h1>アイヌ語ミニ学習</h1>
+      <div class="header-top">
+        <h1>アイヌ語ミニ学習</h1>
+        <button id="btn-bgm" class="btn-bgm" type="button" aria-pressed="false">♪ BGM: OFF</button>
+      </div>
       <p class="subtitle">ステージを選んで楽しく学ぼう</p>
     </header>
 
@@ -88,7 +91,7 @@
           <span id="quiz-progress">第1問</span>
           <span id="quiz-score">スコア: 0</span>
         </div>
-        <div class="quiz-question">
+        <div id="quiz-question-box" class="quiz-question">
           <p class="label">このアイヌ語の意味は？</p>
           <div id="quiz-word" class="word">イランカラㇷ゚テ</div>
         </div>
@@ -103,7 +106,6 @@
     </footer>
   </main>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>
-></script>
