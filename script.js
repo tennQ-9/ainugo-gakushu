@@ -193,23 +193,35 @@ function resetQuiz() {
 
 function renderQuizResult() {
   const total = quizQuestions.length;
+  const message = quizScore === total ? "パーフェクト！" : "おつかれさま！";
+
   quizProgress.textContent = "結果発表";
   quizScoreEl.textContent = `スコア: ${quizScore} / ${total}`;
-  quizWord.textContent = quizScore === total ? "パーフェクト！" : "おつかれさま！";
-  quizFeedback.textContent = `${total}問中 ${quizScore}問 せいかい`;
-  quizChoices.innerHTML = "";
-
-  const retryBtn = document.createElement("button");
-  retryBtn.className = "choice-btn";
-  retryBtn.type = "button";
-  retryBtn.textContent = "もう一度チャレンジする";
-  retryBtn.addEventListener("click", () => {
-    resetQuiz();
-    renderQuiz();
-  });
-  quizChoices.appendChild(retryBtn);
-
+  quizWord.innerHTML = `
+    <div class="result-box">
+      <p class="result-label">${message}</p>
+      <div class="result-score">${quizScore} / ${total}</div>
+      <p class="result-sub">${total}問中 ${quizScore}問 せいかい</p>
+    </div>
+  `;
+  quizFeedback.textContent = "";
   nextQuiz.classList.add("hidden");
+
+  quizChoices.innerHTML = `
+    <div class="result-actions">
+      <button id="retry-quiz-btn" class="result-retry-btn" type="button">
+        もう一度チャレンジする
+      </button>
+    </div>
+  `;
+
+  const retryBtn = document.getElementById("retry-quiz-btn");
+  retryBtn.addEventListener("click", () => {
+    showLoader("クイズを再読み込み中…", () => {
+      resetQuiz();
+      renderQuiz();
+    }, 1200);
+  });
 }
 
 function renderQuiz() {
