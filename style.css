@@ -398,3 +398,48 @@ body {
   0%, 100% { transform: translate(-50%, -50%) rotate(45deg) scale(0.85); opacity: 0.7; }
   50% { transform: translate(-50%, -50%) rotate(45deg) scale(1.15); opacity: 1; }
 }
+/* ===== クイズ結果画面 ===== */
+.result-box {
+  text-align: center;
+  padding: 12px 8px 4px;
+}
+
+.result-label {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffd54f;
+}
+
+.result-score {
+  margin: 0 0 8px;
+  font-size: clamp(2.6rem, 9vw, 3.8rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: #ffffff;
+  text-shadow: 0 4px 20px rgba(79, 195, 247, 0.45);
+}
+
+.result-sub {
+  margin: 0 0 20px;
+  font-size: 0.95rem;
+  color: #cde8ff;
+}
+
+.result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.result-retry-btn {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(90deg, #0288d1, #29b6f6);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
