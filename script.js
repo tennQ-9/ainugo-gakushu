@@ -27,6 +27,31 @@ let audioCtx = null;
 let bgmTimer = null;
 let bgmStep = 0;
 let isBgmOn = false;
+let currentBgmMode = "home"; // "home" | "quiz" | "result"
+
+const BGM_TRACKS = {
+  home: {
+    tempoMs: 620,
+    type: "sine",
+    volume: 0.032,
+    noteLen: 0.52,
+    notes: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 392.0]
+  },
+  quiz: {
+    tempoMs: 360,
+    type: "triangle",
+    volume: 0.035,
+    noteLen: 0.26,
+    notes: [392.0, 440.0, 523.25, 587.33, 523.25, 440.0, 659.25, 587.33]
+  },
+  result: {
+    tempoMs: 460,
+    type: "triangle",
+    volume: 0.045,
+    noteLen: 0.38,
+    notes: [523.25, 659.25, 783.99, 1046.5, 783.99, 880.0, 1046.5, 783.99]
+  }
+};
 
 function ensureAudio() {
   if (!audioCtx) {
@@ -41,6 +66,7 @@ function ensureAudio() {
 }
 
 function playTone(freq, duration, type = "sine", volume = 0.08, delay = 0) {
+  if (isLoading) return;
   const ctx = ensureAudio();
   if (!ctx) return;
 
@@ -73,26 +99,39 @@ function playWrongSound() {
   playTone(174.61, 0.3, "sawtooth", 0.08, 0.14);
 }
 
-function startBgm() {
-  const ctx = ensureAudio();
-  if (!ctx || bgmTimer) return;
-
-  // 優しいペンタトニック系ループ
-  const notes = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 392.0];
-  bgmStep = 0;
-
-  bgmTimer = setInterval(() => {
-    if (!isBgmOn) return;
-    const freq = notes[bgmStep % notes.length];
-    playTone(freq, 0.45, "sine", 0.032, 0);
-    bgmStep++;
-  }, 520);
-}
-
 function stopBgm() {
   if (bgmTimer) {
     clearInterval(bgmTimer);
     bgmTimer = null;
+  }
+}
+
+function startBgmLoop() {
+  stopBgm();
+  if (!isBgmOn || isLoading) return;
+
+  const ctx = ensureAudio();
+  if (!ctx) return;
+
+  const track = BGM_TRACKS[currentBgmMode] || BGM_TRACKS.home;
+  bgmStep = 0;
+
+  const playCurrentNote = () => {
+    if (!isBgmOn || isLoading) return;
+    const freq = track.notes[bgmStep % track.notes.length];
+    playTone(freq, track.noteLen, track.type, track.volume, 0);
+    bgmStep++;
+  };
+
+  playCurrentNote();
+  bgmTimer = setInterval(playCurrentNote, track.tempoMs);
+}
+
+function setBgmMode(mode) {
+  const changed = currentBgmMode !== mode;
+  currentBgmMode = mode;
+  if (isBgmOn && !isLoading && (changed || !bgmTimer)) {
+    startBgmLoop();
   }
 }
 
@@ -155,6 +194,7 @@ function shuffle(arr) {
 function showLoader(title, onComplete, durationMs = 1400) {
   if (isLoading) return;
   isLoading = true;
+  stopBgm();
 
   if (loaderTimer) clearInterval(loaderTimer);
   if (hideTimer) clearTimeout(hideTimer);
@@ -186,6 +226,9 @@ function showLoader(title, onComplete, durationMs = 1400) {
       hideTimer = setTimeout(() => {
         loader.classList.add("is-hidden");
         isLoading = false;
+        if (isBgmOn) {
+          startBgmLoop();
+        }
       }, 220);
     }
   }, 40);
@@ -200,7 +243,6 @@ function startStage(stageKey) {
         ? [...ALL_WORDS]
         : ALL_WORDS.filter((w) => w.stage === stageKey);
 
-    // 単語カードは元の並び、クイズは別でシャッフル
     currentWords = baseWords;
     cardIndex = 0;
     resetQuiz();
@@ -216,6 +258,7 @@ function goHome() {
   showLoader("ホームにもどっています…", () => {
     viewStudy.classList.add("hidden");
     viewHome.classList.remove("hidden");
+    setBgmMode("home");
   }, 1000);
 }
 
@@ -225,6 +268,7 @@ function switchTab(mode) {
     tabQuiz.classList.remove("active");
     viewCards.classList.remove("hidden");
     viewQuiz.classList.add("hidden");
+    setBgmMode("home");
   } else {
     tabQuiz.classList.add("active");
     tabCards.classList.remove("active");
@@ -264,7 +308,6 @@ nextCard.addEventListener("click", () => {
 
 // ===== 4択クイズ =====
 function resetQuiz() {
-  // 単語カード順と被りにくいようにシャッフル
   let shuffled = shuffle(currentWords);
   if (currentWords.length > 1 && shuffled.every((w, i) => w === currentWords[i])) {
     shuffled = [...shuffled.slice(1), shuffled[0]];
@@ -283,6 +326,7 @@ function renderQuizResult() {
   const total = quizQuestions.length;
   const message = quizScore === total ? "パーフェクト！" : "おつかれさま！";
 
+  setBgmMode("result");
   clearQuizAnimations();
   quizProgress.textContent = "結果発表";
   quizScoreEl.textContent = `スコア: ${quizScore} / ${total}`;
@@ -319,6 +363,7 @@ function renderQuiz() {
     return;
   }
 
+  setBgmMode("quiz");
   const target = quizQuestions[quizIndex];
   const total = quizQuestions.length;
 
@@ -384,7 +429,7 @@ btnBgm.addEventListener("click", () => {
   btnBgm.textContent = isBgmOn ? "♪ BGM: ON" : "♪ BGM: OFF";
 
   if (isBgmOn) {
-    startBgm();
+    startBgmLoop();
   } else {
     stopBgm();
   }
