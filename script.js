@@ -8,6 +8,43 @@ const ALL_WORDS = [
   { stage: "nature", category: "自然・生き物", ainu: "チセ", kana: "cise", meaning: "家" }
 ];
 
+// ===== 会話データ（応用編：全3問） =====
+const CONVERSATIONS = [
+  {
+    speaker: "コタンのともだち",
+    ainu: "エイワンケ ヤ？",
+    ja: "お元気ですか？",
+    answerIndex: 1,
+    options: [
+      { ainu: "イヤイライケレ", ja: "ありがとう" },
+      { ainu: "エ、ク・イワンケ ワ", ja: "はい、元気です" },
+      { ainu: "チセ", ja: "家" }
+    ]
+  },
+  {
+    speaker: "コタンのともだち",
+    ainu: "エオナハ イワンケ ヤ？",
+    ja: "あなたのお父さんは元気ですか？",
+    answerIndex: 1,
+    options: [
+      { ainu: "イヤイライケレ", ja: "ありがとう" },
+      { ainu: "クミチ イワンケ ワ", ja: "私の父は元気です" },
+      { ainu: "チセ", ja: "家" }
+    ]
+  },
+  {
+    speaker: "コタンのともだち",
+    ainu: "イエㇷ゚・アン ロ！",
+    ja: "食べましょう！",
+    answerIndex: 2,
+    options: [
+      { ainu: "カムイ", ja: "神・霊的な存在" },
+      { ainu: "タン ト シㇼピㇼカ", ja: "今日は天気が良い" },
+      { ainu: "イヤイライケレ、ケラアン！", ja: "ありがとう、おいしい！" }
+    ]
+  }
+];
+
 const STAGE_NAMES = {
   greeting: "STAGE 1：あいさつ",
   nature: "STAGE 2：自然・生き物",
@@ -18,8 +55,8 @@ const TIPS = [
   "イランカラㇷ゚テ ＝ こんにちは",
   "イヤイライケレ ＝ ありがとう",
   "スイ ウヌカラアンロ ＝ また会いましょう",
-  "ピリカ ＝ 良い・美しい",
-  "カムイ ＝ 神・自然の霊的な存在"
+  "エイワンケ ヤ？ ＝ お元気ですか？",
+  "エオナハ イワンケ ヤ？ ＝ あなたのお父さんは元気ですか？"
 ];
 
 // ===== サウンド（Web Audio API・外部ファイル不要） =====
@@ -141,6 +178,10 @@ let quizQuestions = [];
 let cardIndex = 0;
 let quizIndex = 0;
 let quizScore = 0;
+
+let convIndex = 0;
+let convScore = 0;
+
 let isLoading = false;
 let loaderTimer = null;
 let hideTimer = null;
@@ -154,8 +195,11 @@ const loaderBar = document.getElementById("loader-bar");
 
 const viewHome = document.getElementById("view-home");
 const viewStudy = document.getElementById("view-study");
+const viewConversation = document.getElementById("view-conversation");
 const stageLabel = document.getElementById("stage-label");
 const btnHome = document.getElementById("btn-home");
+const btnOpenConv = document.getElementById("btn-open-conv");
+const btnConvHome = document.getElementById("btn-conv-home");
 
 const tabCards = document.getElementById("tab-cards");
 const tabQuiz = document.getElementById("tab-quiz");
@@ -179,6 +223,14 @@ const quizWord = document.getElementById("quiz-word");
 const quizChoices = document.getElementById("quiz-choices");
 const quizFeedback = document.getElementById("quiz-feedback");
 const nextQuiz = document.getElementById("next-quiz");
+
+const convProgress = document.getElementById("conv-progress");
+const convScoreEl = document.getElementById("conv-score");
+const convLog = document.getElementById("conv-log");
+const convHint = document.getElementById("conv-hint");
+const convChoices = document.getElementById("conv-choices");
+const convFeedback = document.getElementById("conv-feedback");
+const nextConv = document.getElementById("next-conv");
 
 // ===== シャッフル（Fisher-Yates） =====
 function shuffle(arr) {
@@ -248,15 +300,30 @@ function startStage(stageKey) {
     resetQuiz();
 
     viewHome.classList.add("hidden");
+    viewConversation.classList.add("hidden");
     viewStudy.classList.remove("hidden");
     switchTab("cards");
     renderCard();
   }, 1400);
 }
 
+function startConversation() {
+  showLoader("STAGE 4：かいわ（応用編）", () => {
+    convIndex = 0;
+    convScore = 0;
+    convLog.innerHTML = "";
+
+    viewHome.classList.add("hidden");
+    viewStudy.classList.add("hidden");
+    viewConversation.classList.remove("hidden");
+    renderConversationStep();
+  }, 1400);
+}
+
 function goHome() {
   showLoader("ホームにもどっています…", () => {
     viewStudy.classList.add("hidden");
+    viewConversation.classList.add("hidden");
     viewHome.classList.remove("hidden");
     setBgmMode("home");
   }, 1000);
@@ -421,6 +488,115 @@ nextQuiz.addEventListener("click", () => {
   renderQuiz();
 });
 
+// ===== 会話（応用編） =====
+function addBubble(role, speaker, ainu, ja) {
+  const row = document.createElement("div");
+  row.className = `bubble-row ${role}`;
+  row.innerHTML = `
+    <span class="bubble-speaker">${speaker}</span>
+    <div class="bubble">
+      <div class="bubble-ainu">${ainu}</div>
+      <div class="bubble-ja">${ja}</div>
+    </div>
+  `;
+  convLog.appendChild(row);
+}
+
+function renderConversationResult() {
+  const total = CONVERSATIONS.length;
+  const message = convScore === total ? "パーフェクト！" : "おつかれさま！";
+
+  setBgmMode("result");
+  convProgress.textContent = "結果発表";
+  convScoreEl.textContent = `スコア: ${convScore} / ${total}`;
+  convHint.textContent = "";
+  convFeedback.classList.remove("is-correct", "is-wrong");
+  convFeedback.textContent = "";
+  nextConv.classList.add("hidden");
+
+  convLog.innerHTML = `
+    <div class="result-box">
+      <p class="result-label">${message}</p>
+      <div class="result-score">${convScore} / ${total}</div>
+      <p class="result-sub">${total}つの会話中 ${convScore}つ 正しい返事ができたよ</p>
+    </div>
+  `;
+
+  convChoices.innerHTML = `
+    <div class="result-actions">
+      <button id="retry-conv-btn" class="result-retry-btn" type="button">
+        もう一度かいわする
+      </button>
+    </div>
+  `;
+
+  document.getElementById("retry-conv-btn").addEventListener("click", () => {
+    showLoader("かいわを再読み込み中…", () => {
+      convIndex = 0;
+      convScore = 0;
+      renderConversationStep();
+    }, 1200);
+  });
+}
+
+function renderConversationStep() {
+  if (convIndex >= CONVERSATIONS.length) {
+    renderConversationResult();
+    return;
+  }
+
+  setBgmMode("quiz");
+  const step = CONVERSATIONS[convIndex];
+  const total = CONVERSATIONS.length;
+
+  convProgress.textContent = `会話 ${convIndex + 1} / ${total}`;
+  convScoreEl.textContent = `スコア: ${convScore}`;
+  convHint.textContent = "返事を選ぼう";
+  convFeedback.classList.remove("is-correct", "is-wrong");
+  convFeedback.textContent = "";
+  nextConv.classList.add("hidden");
+
+  convLog.innerHTML = "";
+  addBubble("partner", step.speaker, step.ainu, step.ja);
+
+  convChoices.innerHTML = "";
+  step.options.forEach((opt, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn";
+    btn.type = "button";
+    btn.innerHTML = `${opt.ainu}<span class="choice-ja">${opt.ja}</span>`;
+    btn.addEventListener("click", () => {
+      const allBtns = convChoices.querySelectorAll(".choice-btn");
+      allBtns.forEach((b) => (b.disabled = true));
+      addBubble("user", "あなた", opt.ainu, opt.ja);
+
+      if (idx === step.answerIndex) {
+        btn.classList.add("correct");
+        convScore++;
+        convScoreEl.textContent = `スコア: ${convScore}`;
+        convFeedback.classList.add("is-correct");
+        convFeedback.textContent = "ばっちり！自然な返事だね。";
+        playCorrectSound();
+      } else {
+        btn.classList.add("wrong");
+        allBtns[step.answerIndex].classList.add("correct");
+        convFeedback.classList.add("is-wrong");
+        convFeedback.textContent = `おすすめは「${step.options[step.answerIndex].ainu}」`;
+        playWrongSound();
+      }
+
+      nextConv.textContent = convIndex + 1 >= total ? "結果を見る" : "次の会話へ";
+      nextConv.classList.remove("hidden");
+    });
+    convChoices.appendChild(btn);
+  });
+}
+
+nextConv.addEventListener("click", () => {
+  convIndex++;
+  renderConversationStep();
+});
+
 // ===== BGMトグル =====
 btnBgm.addEventListener("click", () => {
   isBgmOn = !isBgmOn;
@@ -436,11 +612,13 @@ btnBgm.addEventListener("click", () => {
 });
 
 // ===== イベント登録 =====
-document.querySelectorAll(".stage-card").forEach((btn) => {
+document.querySelectorAll(".stage-card[data-stage]").forEach((btn) => {
   btn.addEventListener("click", () => startStage(btn.dataset.stage));
 });
 
+btnOpenConv.addEventListener("click", startConversation);
 btnHome.addEventListener("click", goHome);
+btnConvHome.addEventListener("click", goHome);
 tabCards.addEventListener("click", () => switchTab("cards"));
 tabQuiz.addEventListener("click", () => switchTab("quiz"));
 
